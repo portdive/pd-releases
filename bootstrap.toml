@@ -1,0 +1,12 @@
+[distribution]
+repo = "portdive/pd-releases"
+installer_ref = "2817f7e140a0b17321464f67ff48b7d3d35896ae"
+pd_tag = "pd-v0.16.1-alpha.3"
+
+[installer_sha256]
+posix = "ca64d8c1d728ce7fcf9bcbb9e757bd4a33cf16a284fe7c4dff4f9624d904aba8"
+windows = "bf41f7d6e05df42356388ca154b26739bdaed93b8c431ee7c18f581391088d56"
+
+[pd]
+posix = "(umask 077; pd_tmp=$(mktemp -d) || exit 1; trap 'rm -rf \"$pd_tmp\"' 0; unset GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN; curl --disable --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --tlsv1.2 --output \"$pd_tmp/install.sh\" 'https://raw.githubusercontent.com/portdive/pd-releases/2817f7e140a0b17321464f67ff48b7d3d35896ae/install.sh' || exit 1; if command -v sha256sum >/dev/null 2>&1; then pd_sum=$(sha256sum < \"$pd_tmp/install.sh\") || exit 1; else pd_sum=$(shasum -a 256 < \"$pd_tmp/install.sh\") || exit 1; fi; test \"${pd_sum%% *}\" = 'ca64d8c1d728ce7fcf9bcbb9e757bd4a33cf16a284fe7c4dff4f9624d904aba8' || { printf '%s\\n' 'portdive installer checksum mismatch.' >&2; exit 1; }; sh \"$pd_tmp/install.sh\" --public)"
+windows = "& { $PSDefaultParameterValues = @{}; $pdInstaller = [IO.Path]::GetTempFileName(); try { Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/portdive/pd-releases/2817f7e140a0b17321464f67ff48b7d3d35896ae/install.ps1' -Method Get -UseBasicParsing -MaximumRedirection 0 -OutFile $pdInstaller -ErrorAction Stop; if ((Get-FileHash -LiteralPath $pdInstaller -Algorithm SHA256 -ErrorAction Stop).Hash -ine 'bf41f7d6e05df42356388ca154b26739bdaed93b8c431ee7c18f581391088d56') { throw 'portdive installer checksum mismatch.' }; & ([ScriptBlock]::Create([IO.File]::ReadAllText($pdInstaller))) -Public } finally { Remove-Item -LiteralPath $pdInstaller -Force -ErrorAction SilentlyContinue } }"
