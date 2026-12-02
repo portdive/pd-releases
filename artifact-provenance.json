@@ -1,0 +1,37 @@
+{
+  "schema": "portdive.release-assets/v1",
+  "distribution": "portdive/pd-releases",
+  "tag": "pd-v0.16.1-alpha.3",
+  "assets": [
+    {
+      "name": "portdive-pd-linux-amd64.sha256",
+      "bytes": 181,
+      "sha256": "c8ba71a5b33cc6dabf69080835a49b5f637a9b21f8593d8759a64b00a327f0af"
+    },
+    {
+      "name": "portdive-pd-linux-amd64.tar.gz",
+      "bytes": 9703454,
+      "sha256": "d0f6775b22519234338e145808147a09f2ca350277c8c30315c336a547518bf2"
+    },
+    {
+      "name": "portdive-pd-linux-arm64.sha256",
+      "bytes": 181,
+      "sha256": "d12bf931e13c17af5b36d4ecd44fc76c90d5e36f94950ffe0f183a3998901194"
+    },
+    {
+      "name": "portdive-pd-linux-arm64.tar.gz",
+      "bytes": 9439953,
+      "sha256": "285a8243aff52ff03cee8865e4e95d94ffa35b510336b4b91a8dd0c261c5de98"
+    },
+    {
+      "name": "portdive-pd-macos-universal.pkg",
+      "bytes": 18247857,
+      "sha256": "4612e3a5551039e310790092d7d2f57031b2c742e32f066040b818a78387f6e0"
+    },
+    {
+      "name": "portdive-pd-windows-x86_64.zip",
+      "bytes": 9484611,
+      "sha256": "a961605076754c4c1cd0636a1f2657403ecd84dd6a8b299d0879a867fcf9e03b"
+    }
+  ]
+}

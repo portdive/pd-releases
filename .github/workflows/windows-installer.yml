@@ -1,0 +1,24 @@
+name: Windows installer
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run installer checks in Windows PowerShell
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: ./tests/windows-installer.ps1
+      - name: Run installer checks in PowerShell
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: ./tests/windows-installer.ps1
