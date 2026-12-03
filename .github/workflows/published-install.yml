@@ -1,0 +1,91 @@
+name: Verify public CLI installation
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/published-install.yml
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Anonymous install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x64
+          - os: ubuntu-24.04-arm
+            arch: arm64
+          - os: macos-15-intel
+            arch: x64
+          - os: macos-15
+            arch: arm64
+          - os: windows-latest
+            arch: x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run the published README command without GitHub credentials
+        shell: python
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          import os
+          import platform
+          import subprocess
+          import tempfile
+          import tomllib
+          from pathlib import Path
+
+          manifest = tomllib.loads(Path("bootstrap.toml").read_text(encoding="utf-8"))
+          tag = manifest["distribution"]["pd_tag"]
+          if os.environ.get("RELEASE_TAG") and os.environ["RELEASE_TAG"] != tag:
+              raise SystemExit("The published tag differs from the installer pin.")
+          machine = platform.machine().lower()
+          architecture = {"amd64": "x64", "x86_64": "x64", "arm64": "arm64", "aarch64": "arm64"}
+          if architecture.get(machine) != os.environ["EXPECTED_ARCH"]:
+              raise SystemExit(f"Unexpected runner architecture: {machine}")
+          windows = os.name == "nt"
+          command = manifest["pd"]["windows" if windows else "posix"]
+          if command not in Path("README.md").read_text(encoding="utf-8").splitlines():
+              raise SystemExit("The installer command differs from the published README.")
+
+          with tempfile.TemporaryDirectory() as scratch:
+              home = Path(scratch)
+              env = {"HOME": scratch, "TMPDIR": scratch, "TMP": scratch, "TEMP": scratch,
+                     "GH_CONFIG_DIR": str(home / "gh")}
+              if windows:
+                  for key in ("SystemRoot", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+                              "ComSpec", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "PATHEXT"):
+                      if key in os.environ:
+                          env[key] = os.environ[key]
+                  system = Path(env["SystemRoot"]) / "System32"
+                  ps = system / "WindowsPowerShell" / "v1.0" / "powershell.exe"
+                  env["PATH"] = os.pathsep.join(map(str, (ps.parent, system, system.parent)))
+                  invocation = [str(ps), "-NoProfile", "-NonInteractive", "-Command", command]
+                  binary = Path(env["LOCALAPPDATA"]) / "PortDive" / "bin" / "pd.exe"
+              else:
+                  env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+                  invocation = ["/bin/sh", "-c", command]
+                  binary = home / ".local/bin/pd"
+              if os.path.lexists(binary):
+                  raise SystemExit("The runner already has pd at its installation destination.")
+              subprocess.run(invocation, cwd=scratch, env=env, check=True, timeout=300)
+              version = subprocess.check_output([str(binary), "--version"], cwd=scratch, env=env,
+                                                text=True, timeout=30).strip()
+              if version != f"portdive {tag}":
+                  raise SystemExit(f"Installed CLI reported {version!r}.")
+              print(f"Verified the anonymous {machine} installation: {version}")
